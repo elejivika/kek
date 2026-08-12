@@ -1,0 +1,158 @@
+# -*- coding: utf-8 -*-
+
+class OptimizedDictionary:
+    def __init__(self):
+        self.size = 0          # сколько пар хранится
+        self.data = None       # ссылка на хранилище
+
+    # Добавление или замена значения по ключу
+    def put(self, key, value):
+        # Проверяем, есть ли уже такой ключ
+        if self.contains(key):
+            # Обновляем в зависимости от текущего размера
+            if self.size == 1:
+                # в self.data лежит кортеж (key, value)
+                k, v = self.data
+                if k == key:
+                    self.data = (key, value)
+            elif self.size >= 2 and self.size <= 5:
+                # массив из 5 элементов
+                arr = self.data
+                for i in range(5):
+                    if arr[i] is not None and arr[i][0] == key:
+                        arr[i] = (key, value)
+                        break
+            else:
+                # обычный словарь
+                self.data[key] = value
+            return   # размер не меняется
+
+        # Новый ключ – размер увеличивается
+        new_size = self.size + 1
+
+        if new_size == 1:
+            self.data = (key, value)
+
+        elif new_size == 2:
+            # Переход от 1 к 2 – создаём массив на 5 ячеек
+            old_key, old_val = self.data
+            arr = [None] * 5
+            arr[0] = (old_key, old_val)
+            arr[1] = (key, value)
+            self.data = arr
+
+        elif new_size == 3 or new_size == 4 or new_size == 5:
+            # добавляем в уже существующий массив
+            arr = self.data
+            # ищем первую пустую ячейку
+            for i in range(5):
+                if arr[i] is None:
+                    arr[i] = (key, value)
+                    break
+
+        elif new_size == 6:
+            # Переход от 5 к 6 – преобразуем массив в обычный словарь
+            arr = self.data
+            d = {}
+            for item in arr:
+                if item is not None:
+                    k, v = item
+                    d[k] = v
+            d[key] = value
+            self.data = d
+
+        else:  # new_size > 6
+            self.data[key] = value
+
+        self.size = new_size
+
+    # Проверка наличия ключа
+    def contains(self, key):
+        if self.size == 0:
+            return False
+        if self.size == 1:
+            k, v = self.data
+            return k == key
+        if self.size >= 2 and self.size <= 5:
+            arr = self.data
+            for item in arr:
+                if item is not None and item[0] == key:
+                    return True
+            return False
+        # размер > 5
+        return key in self.data
+
+    # Получение значения по ключу, если нет – исключение
+    def get(self, key):
+        if self.size == 0:
+            raise KeyError(key)
+        if self.size == 1:
+            k, v = self.data
+            if k == key:
+                return v
+            raise KeyError(key)
+        if self.size >= 2 and self.size <= 5:
+            arr = self.data
+            for item in arr:
+                if item is not None and item[0] == key:
+                    return item[1]
+            raise KeyError(key)
+        # размер > 5
+        if key in self.data:
+            return self.data[key]
+        raise KeyError(key)
+
+
+# ==================== Тесты ====================
+if __name__ == '__main__':
+    # Тест 1: пустой словарь
+    d = OptimizedDictionary()
+    assert d.size == 0
+    assert d.data is None
+    assert d.contains(42) == False
+    try:
+        d.get(42)
+        assert False, "Должно быть исключение"
+    except KeyError:
+        pass
+
+    # Тест 2: один элемент
+    d.put(1, 'один')
+    assert d.size == 1
+    assert d.data == (1, 'один')
+    assert d.contains(1) == True
+    assert d.get(1) == 'один'
+    assert d.contains(2) == False
+
+    # Тест 3: от 2 до 5 элементов
+    d.put(2, 'два')
+    d.put(3, 'три')
+    d.put(4, 'четыре')
+    d.put(5, 'пять')
+    assert d.size == 5
+    assert isinstance(d.data, list)
+    assert len(d.data) == 5
+    for i in range(1, 6):
+        assert d.contains(i) == True
+        assert d.get(i) == ['один','два','три','четыре','пять'][i-1]
+
+    # Тест 4: добавление шестого – переход на словарь
+    d.put(6, 'шесть')
+    assert d.size == 6
+    assert isinstance(d.data, dict)
+    assert d.get(3) == 'три'
+    assert d.contains(6) == True
+
+    # Тест 5: замена существующего ключа
+    d.put(1, 'раз')
+    assert d.get(1) == 'раз'
+    assert d.size == 6  # размер не изменился
+
+    # Тест 6: ключи разных типов
+    d2 = OptimizedDictionary()
+    d2.put('key', 100)
+    d2.put((1,2), 'tuple')
+    assert d2.contains('key') == True
+    assert d2.get((1,2)) == 'tuple'
+
+    print("Все тесты пройдены!")
